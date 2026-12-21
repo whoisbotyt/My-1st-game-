@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidInt(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['ownerUid', 'displayName', 'avatar', 'wins', 'losses', 'draws', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'displayName', 'avatar', 'wins', 'losses', 'draws', 'updatedAt'])
+        && data.ownerUid is string
+        && data.ownerUid.size() >= 1
+        && data.ownerUid.size() <= 128
+        && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerUid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && data.avatar is string
+        && data.avatar.size() >= 1
+        && data.avatar.size() <= 16
+        && isValidInt(data.wins, 0, 100000)
+        && isValidInt(data.losses, 0, 100000)
+        && isValidInt(data.draws, 0, 100000)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatchRecord(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'mode', 'redName', 'purpleName', 'winner', 'endReason',
+          'redRemaining', 'purpleRemaining', 'redPoints', 'purplePoints',
+          'redCaptured', 'purpleCaptured', 'durationSec', 'playedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'mode', 'roomId', 'redName', 'purpleName', 'winner', 'endReason',
+          'redRemaining', 'purpleRemaining', 'redPoints', 'purplePoints',
+          'redCaptured', 'purpleCaptured', 'durationSec', 'playedAt'
+        ])
+        && data.ownerUid is string
+        && data.ownerUid.size() >= 1
+        && data.ownerUid.size() <= 128
+        && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerUid == request.auth.uid
+        && data.mode in ['offline', 'online']
+        && (!('roomId' in data) || (data.roomId is string && data.roomId.size() <= 16))
+        && data.redName is string && data.redName.size() >= 1 && data.redName.size() <= 40
+        && data.purpleName is string && data.purpleName.size() >= 1 && data.purpleName.size() <= 40
+        && data.winner in ['red', 'purple', 'draw']
+        && data.endReason in ['elimination', 'resignation', 'draw', 'abandoned']
+        && isValidInt(data.redRemaining, 0, 12)
+        && isValidInt(data.purpleRemaining, 0, 12)
+        && isValidInt(data.redPoints, 0, 500)
+        && isValidInt(data.purplePoints, 0, 500)
+        && isValidInt(data.redCaptured, 0, 12)
+        && isValidInt(data.purpleCaptured, 0, 12)
+        && isValidInt(data.durationSec, 0, 86400)
+        && data.playedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatar', 'wins', 'losses', 'draws', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId) && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(matchId)
+        && isValidMatchRecord(incoming())
+        && incoming().playedAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(matchId) && existing().ownerUid == request.auth.uid;
+    }
+  }
+}

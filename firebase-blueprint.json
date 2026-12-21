@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Public display preferences for a signed-in 12 Guti Arena player (no PII).",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "wins": {
+          "type": "integer"
+        },
+        "losses": {
+          "type": "integer"
+        },
+        "draws": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "displayName", "avatar", "wins", "losses", "draws", "updatedAt"]
+    },
+    "MatchRecord": {
+      "title": "Match Record",
+      "description": "Completed 12 Guti Arena match summary saved to a player's history.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["offline", "online"]
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 16
+        },
+        "redName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "purpleName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "winner": {
+          "type": "string",
+          "enum": ["red", "purple", "draw"]
+        },
+        "endReason": {
+          "type": "string",
+          "enum": ["elimination", "resignation", "draw", "abandoned"]
+        },
+        "redRemaining": {
+          "type": "integer"
+        },
+        "purpleRemaining": {
+          "type": "integer"
+        },
+        "redPoints": {
+          "type": "integer"
+        },
+        "purplePoints": {
+          "type": "integer"
+        },
+        "redCaptured": {
+          "type": "integer"
+        },
+        "purpleCaptured": {
+          "type": "integer"
+        },
+        "durationSec": {
+          "type": "integer"
+        },
+        "playedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "mode",
+        "redName",
+        "purpleName",
+        "winner",
+        "endReason",
+        "redRemaining",
+        "purpleRemaining",
+        "redPoints",
+        "purplePoints",
+        "redCaptured",
+        "purpleCaptured",
+        "durationSec",
+        "playedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Player display preferences and cumulative match counts scoped to the signed-in owner."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Completed match records owned by the authenticated player."
+    }
+  }
+}

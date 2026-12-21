@@ -1,0 +1,6 @@
+{
+  "name": "12 Guti Arena",
+  "description": "Strategic two-player 12 Guti board game with real-time online 1v1 multiplayer, offline pass-and-play, custom unrestricted capture rules, and match history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

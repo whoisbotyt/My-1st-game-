@@ -1,0 +1,32 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$roomId": {
+        ".validate": "$roomId.matches(/^[0-9]{5}$/)",
+        ".read": "auth != null && (data.child('players/red/uid').val() === auth.uid || data.child('players/purple/uid').val() === auth.uid || data.child('status').val() === 'waiting')",
+        "players": {
+          "red": {
+            ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.child('uid').val() === auth.uid && newData.child('uid').val() === auth.uid))"
+          },
+          "purple": {
+            ".write": "auth != null && ((!data.exists() && data.parent().child('red/uid').val() !== auth.uid && newData.child('uid').val() === auth.uid) || (data.child('uid').val() === auth.uid && newData.child('uid').val() === auth.uid))"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "gameState": {
+          ".write": false
+        },
+        "actions": {
+          "$actionId": {
+            ".write": "auth != null && !data.exists() && (root.child('rooms/' + $roomId + '/players/red/uid').val() === auth.uid || root.child('rooms/' + $roomId + '/players/purple/uid').val() === auth.uid)",
+            ".validate": "newData.hasChildren(['type', 'player', 'uid', 'createdAt']) && newData.child('uid').val() === auth.uid && ((newData.child('player').val() === 'red' && root.child('rooms/' + $roomId + '/players/red/uid').val() === auth.uid) || (newData.child('player').val() === 'purple' && root.child('rooms/' + $roomId + '/players/purple/uid').val() === auth.uid))"
+          }
+        }
+      }
+    }
+  }
+}
